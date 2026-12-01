@@ -1,6 +1,14 @@
 import mongoose, { Schema, type Document } from "mongoose";
 
 export type LeadStatus = "new" | "site_visit_booked" | "callback" | "dnd";
+export type CallStatus =
+  | "queued"
+  | "dialing"
+  | "live_call"
+  | "completed"
+  | "retry_scheduled"
+  | "scheduled"
+  | "failed";
 
 export interface IEnquiry extends Document {
   lead_id: string;
@@ -14,6 +22,14 @@ export interface IEnquiry extends Document {
   project_name: string;
   lead_source: string;
   lead_status: LeadStatus;
+  call_sid?: string;
+  call_status: CallStatus;
+  call_link?: string;
+  recording_url?: string;
+  hangup_reason?: string;
+  post_call_detail?: Record<string, unknown>;
+  call_started_at?: Date;
+  call_ended_at?: Date;
   created_at: Date;
 }
 
@@ -79,6 +95,46 @@ const enquirySchema = new Schema<IEnquiry>(
       type: String,
       enum: ["new", "site_visit_booked", "callback", "dnd"],
       default: "new",
+    },
+    call_sid: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
+    call_status: {
+      type: String,
+      enum: [
+        "queued",
+        "dialing",
+        "live_call",
+        "completed",
+        "retry_scheduled",
+        "scheduled",
+        "failed",
+      ],
+      default: "queued",
+    },
+    call_link: {
+      type: String,
+      trim: true,
+    },
+    recording_url: {
+      type: String,
+      trim: true,
+    },
+    hangup_reason: {
+      type: String,
+      trim: true,
+    },
+    post_call_detail: {
+      type: Schema.Types.Mixed,
+    },
+    call_started_at: {
+      type: Date,
+    },
+    call_ended_at: {
+      type: Date,
     },
   },
   {

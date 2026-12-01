@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
+import { ApiClientError, apiPost } from "@/lib/api";
 import {
   AlertCircle,
   ArrowLeft,
@@ -92,8 +93,6 @@ export type EnquiryFormData = z.infer<typeof enquirySchema>;
 
 export type EnquiryFormErrors = Partial<Record<keyof EnquiryFormData, string>>;
 
-const API_BASE_URL = "http://localhost:4000/api/v1";
-
 function createInitialFormState(): EnquiryFormData {
   return {
     name: "",
@@ -105,9 +104,16 @@ function createInitialFormState(): EnquiryFormData {
   };
 }
 
+const rawSamplePhone =
+  (typeof process !== "undefined"
+    ? process.env.BUN_PUBLIC_SAMPLE_PHONE
+    : undefined) ?? "9876543210";
+
+const SAMPLE_PHONE = rawSamplePhone.replace(/\D/g, "").slice(-10);
+
 const SAMPLE_ENQUIRY_DATA: EnquiryFormData = {
   name: "Aarav Sharma",
-  phone: "9876543210",
+  phone: SAMPLE_PHONE,
   project_name: "Apex Heights 3BHK",
   city: "Bengaluru",
   budget: "25000000",
@@ -213,30 +219,14 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
     setSuccessMessage(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/enquiry`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.name.trim(),
-          phone: `+91${formData.phone.replace(/\D/g, "")}`,
-          project_name: formData.project_name.trim(),
-          city: formData.city.trim(),
-          budget: Number(formData.budget.trim()),
-          calling_window: formData.calling_window,
-        }),
+      const data = await apiPost<{ message?: string }>("/enquiry", {
+        name: formData.name.trim(),
+        phone: `+91${formData.phone.replace(/\D/g, "")}`,
+        project_name: formData.project_name.trim(),
+        city: formData.city.trim(),
+        budget: Number(formData.budget.trim()),
+        calling_window: formData.calling_window,
       });
-
-      const data = (await response.json().catch(() => null)) as {
-        message?: string;
-      } | null;
-
-      if (!response.ok) {
-        throw new Error(
-          data?.message || "Failed to submit enquiry. Please try again."
-        );
-      }
 
       setSuccessMessage(
         data?.message ||
@@ -246,11 +236,15 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
       setErrors({});
       setTouched({});
     } catch (error) {
-      setSubmitError(
-        error instanceof Error
-          ? error.message
-          : "Unable to connect to the server. Please try again."
-      );
+      if (error instanceof ApiClientError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError(
+          error instanceof Error
+            ? error.message
+            : "Unable to connect to the server. Please try again."
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }

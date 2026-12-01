@@ -13,6 +13,13 @@ const envSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().default(100),
+  CALLKARO_API_BASE_URL: z.string().url().default("https://api.callkaro.ai"),
+  CALLKARO_API_KEY: z.string().optional(),
+  CALLKARO_AGENT_ID: z.string().optional(),
+  CALLKARO_FROM_NUMBER: z.string().optional(),
+  CALLKARO_WEBHOOK_SECRET: z.string().optional(),
+  CALLING_WINDOW_START_HOUR: z.coerce.number().int().min(0).max(23).default(9),
+  CALLING_WINDOW_END_HOUR: z.coerce.number().int().min(0).max(23).default(20),
 });
 
 const parsed = envSchema.safeParse(process.env);

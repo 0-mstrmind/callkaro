@@ -10,6 +10,7 @@ import { notFoundMiddleware } from "./core/middlewares/notFound.middleware.js";
 import { globalRateLimiter } from "./core/middlewares/rateLimiter.middleware.js";
 import { requestLogger } from "./core/middlewares/requestLogger.js";
 
+import webhookRoutes from "./modules/webhook/webhook.route.js";
 import apiRoutes from "./routes/index.route.js";
 
 const app = express();
@@ -30,6 +31,7 @@ app.get("/", (_req: Request, res: Response) => {
   });
 });
 
+app.use("/api/webhook", webhookRoutes);
 app.use("/api/v1", apiRoutes);
 
 app.use(notFoundMiddleware);

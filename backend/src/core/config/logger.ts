@@ -9,7 +9,14 @@ export const logger = createLogger({
     : format.combine(
         format.colorize(),
         format.timestamp({ format: "YY-MM-DD hh:mm:ss A" }),
-        format.printf(({ level, message, timestamp }) => `${timestamp} ${level}: ${message}`),
+        format.errors({ stack: true }),
+        format.printf(({ level, message, timestamp, stack, ...meta }) => {
+          const metaStr = Object.keys(meta).length
+            ? ` ${JSON.stringify(meta, null, 2)}`
+            : "";
+          const stackStr = stack ? `\n${stack}` : "";
+          return `${timestamp} ${level}: ${message}${metaStr}${stackStr}`;
+        }),
       ),
   transports: [new transports.Console()],
 });

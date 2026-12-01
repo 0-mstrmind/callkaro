@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { StatusCodes } from "http-status-codes";
+import { logger } from "../../core/config/logger.js";
 import ApiError from "../../shared/utils/ApiError.js";
+import { triggerOutboundCall } from "../calls/outbound.service.js";
 import { Enquiry, type IEnquiry } from "./enquiry.model.js";
 import type { CreateEnquiryInput } from "./enquiry.validation.js";
 
@@ -29,6 +31,14 @@ export const createEnquiry = async (
     lead_status: "new",
     num_of_retries: 0,
     retry_gap: 2,
+    call_status: "queued",
+  });
+
+  void triggerOutboundCall(enquiry).catch((error: unknown) => {
+    logger.error("Unexpected error triggering CallKaro outbound call", {
+      lead_id: enquiry.lead_id,
+      error,
+    });
   });
 
   return enquiry;
