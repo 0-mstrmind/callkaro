@@ -27,9 +27,14 @@ export interface IEnquiry extends Document {
   call_link?: string;
   recording_url?: string;
   hangup_reason?: string;
+  call_duration?: number;
+  transcription?: string;
+  disposition_reason?: string;
+  conversion_status?: boolean;
   post_call_detail?: Record<string, unknown>;
   call_started_at?: Date;
   call_ended_at?: Date;
+  scheduled_callback_at?: string;
   created_at: Date;
 }
 
@@ -127,6 +132,19 @@ const enquirySchema = new Schema<IEnquiry>(
       type: String,
       trim: true,
     },
+    call_duration: {
+      type: Number,
+    },
+    transcription: {
+      type: String,
+    },
+    disposition_reason: {
+      type: String,
+      trim: true,
+    },
+    conversion_status: {
+      type: Boolean,
+    },
     post_call_detail: {
       type: Schema.Types.Mixed,
     },
@@ -135,6 +153,10 @@ const enquirySchema = new Schema<IEnquiry>(
     },
     call_ended_at: {
       type: Date,
+    },
+    scheduled_callback_at: {
+      type: String,
+      trim: true,
     },
   },
   {
