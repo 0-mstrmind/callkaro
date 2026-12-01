@@ -21,8 +21,13 @@ export class ApiClientError extends Error {
   }
 }
 
+const API_BASE_URL =
+  (typeof process !== "undefined"
+    ? process.env.BUN_PUBLIC_API_BASE_URL
+    : undefined) || "http://localhost:4000/api/v1";
+
 export const api = axios.create({
-  baseURL: "http://localhost:4000/api/v1",
+  baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
