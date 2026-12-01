@@ -15,11 +15,12 @@ export async function loadRuntimeEnv(): Promise<void> {
   if (typeof window === "undefined") return;
   try {
     const response = await fetch("/env.json", { cache: "no-store" });
-    if (response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    if (response.ok && contentType.includes("application/json")) {
       window.__ENV__ = (await response.json()) as Window["__ENV__"];
     }
   } catch {
-    // Fallback to process.env or default values
+    // Fallback to build-time process.env or default values
   }
 }
 

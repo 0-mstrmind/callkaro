@@ -46,10 +46,28 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
           "x-admin-password": password,
         },
       });
-      setDashboard(data);
+      if (
+        !data ||
+        typeof data !== "object" ||
+        !data.summary ||
+        !Array.isArray(data.enquiries)
+      ) {
+        throw new Error(
+          "Unexpected response from backend API. Verify BUN_PUBLIC_API_BASE_URL."
+        );
+      }
+      const normalizedData: AdminDashboardResponse = {
+        ...data,
+        enquiries: data.enquiries ?? [],
+        recent_webhooks: Array.isArray(data.recent_webhooks)
+          ? data.recent_webhooks
+          : [],
+      };
+      setDashboard(normalizedData);
       setSelectedLead((prev) =>
         prev
-          ? (data.enquiries.find((item) => item._id === prev._id) ?? null)
+          ? (normalizedData.enquiries.find((item) => item._id === prev._id) ??
+            null)
           : null
       );
       setAuthPassword(password);
@@ -217,7 +235,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
         <AdminSummaryCards
           summary={dashboard.summary}
-          webhookCount={dashboard.recent_webhooks.length}
+          webhookCount={dashboard.recent_webhooks?.length ?? 0}
         />
 
         <EnquiriesTable
@@ -243,7 +261,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
           />
         )}
 
-        <WebhookLogsCard logs={dashboard.recent_webhooks} />
+        <WebhookLogsCard logs={dashboard.recent_webhooks ?? []} />
       </div>
     </main>
   );

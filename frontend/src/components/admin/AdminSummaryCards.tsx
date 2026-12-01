@@ -11,9 +11,10 @@ export function AdminSummaryCards({
   summary,
   webhookCount,
 }: AdminSummaryCardsProps) {
+  const byLeadStatus = summary?.by_lead_status ?? {};
+  const byCallStatus = summary?.by_call_status ?? {};
   const activeCalls =
-    (summary.by_call_status.dialing ?? 0) +
-    (summary.by_call_status.live_call ?? 0);
+    (byCallStatus.dialing ?? 0) + (byCallStatus.live_call ?? 0);
 
   return (
     <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -23,7 +24,9 @@ export function AdminSummaryCards({
             <p className="text-xs font-medium text-muted-foreground uppercase">
               Total Leads Received
             </p>
-            <p className="mt-1 text-3xl font-bold">{summary.total_leads}</p>
+            <p className="mt-1 text-3xl font-bold">
+              {summary?.total_leads ?? 0}
+            </p>
           </div>
           <Users className="size-8 text-sky-400/80" />
         </CardContent>
@@ -36,7 +39,7 @@ export function AdminSummaryCards({
               Confirmed (Site Visit)
             </p>
             <p className="mt-1 text-3xl font-bold text-emerald-400">
-              {summary.by_lead_status.site_visit_booked ?? 0}
+              {byLeadStatus.site_visit_booked ?? 0}
             </p>
           </div>
           <CheckCircle2 className="size-8 text-emerald-400/80" />
@@ -64,7 +67,7 @@ export function AdminSummaryCards({
               Completed / Webhooks
             </p>
             <p className="mt-1 text-3xl font-bold text-teal-400">
-              {summary.by_call_status.completed ?? 0}
+              {byCallStatus.completed ?? 0}
               <span className="ml-2 text-sm font-normal text-muted-foreground">
                 ({webhookCount} logs)
               </span>

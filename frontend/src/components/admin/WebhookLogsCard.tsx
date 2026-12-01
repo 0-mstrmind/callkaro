@@ -11,7 +11,7 @@ interface WebhookLogsCardProps {
   logs: WebhookLogRecord[];
 }
 
-export function WebhookLogsCard({ logs }: WebhookLogsCardProps) {
+export function WebhookLogsCard({ logs = [] }: WebhookLogsCardProps) {
   return (
     <Card>
       <CardHeader className="border-b pb-4">

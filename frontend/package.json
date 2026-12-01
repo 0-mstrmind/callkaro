@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --hot src/index.ts",
     "start": "NODE_ENV=production bun src/index.ts",
-    "build": "bun build src/index.html --outdir=dist --minify --plugin=bun-plugin-tailwind",
+    "build": "bun build src/index.html --outdir=dist --minify --plugin=bun-plugin-tailwind --env=BUN_PUBLIC_*",
     "format": "bunx prettier --write .",
     "format:check": "bunx prettier --check ."
   },
