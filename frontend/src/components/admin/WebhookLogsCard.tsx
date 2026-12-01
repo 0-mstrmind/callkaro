@@ -17,7 +17,7 @@ export function WebhookLogsCard({ logs = [] }: WebhookLogsCardProps) {
       <CardHeader className="border-b pb-4">
         <CardTitle>Recent Webhook Logs ({logs.length})</CardTitle>
         <CardDescription>
-          Webhook events captured at /api/webhook/
+          Captured CallKaro webhook events and summarized call outcomes
         </CardDescription>
       </CardHeader>
       <CardContent className="divide-y p-0">
@@ -29,25 +29,25 @@ export function WebhookLogsCard({ logs = [] }: WebhookLogsCardProps) {
           logs.map((log) => (
             <div
               key={log._id}
-              className="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 text-xs"
+              className="flex flex-col gap-2 px-6 py-4 text-xs sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded bg-muted px-2 py-0.5 font-mono font-semibold">
-                  {log.event_type}
-                </span>
-                <span className="text-muted-foreground">
-                  Lead: {log.lead_id ?? "—"}
-                </span>
-                <span className="text-muted-foreground">
-                  Call SID: {log.call_sid ?? "—"}
-                </span>
-                {typeof log.payload?.hangup_reason === "string" && (
-                  <span className="text-muted-foreground">
-                    Reason: {log.payload.hangup_reason}
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded bg-muted px-2 py-0.5 font-mono font-semibold">
+                    {log.event_type}
                   </span>
-                )}
+                  <span className="font-medium text-foreground">
+                    {log.lead_name ?? "Unknown Lead"}
+                  </span>
+                  <span className="font-mono text-muted-foreground">
+                    ({log.lead_id ?? "No Lead ID"})
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {log.conclusion ?? "Webhook event received."}
+                </p>
               </div>
-              <span className="text-muted-foreground">
+              <span className="shrink-0 text-muted-foreground">
                 {formatDateTime(log.received_at)}
               </span>
             </div>

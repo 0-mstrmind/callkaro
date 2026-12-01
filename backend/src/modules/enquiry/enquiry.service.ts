@@ -70,6 +70,10 @@ export const getAdminDashboardData = async () => {
     failed: 0,
   };
 
+  const enquiryByLeadId = new Map<string, (typeof enquiries)[number]>();
+  const enquiryByCallSid = new Map<string, (typeof enquiries)[number]>();
+  const enquiryByPhone = new Map<string, (typeof enquiries)[number]>();
+
   for (const item of enquiries) {
     if (item.lead_status in byLeadStatus) {
       byLeadStatus[item.lead_status as keyof typeof byLeadStatus] += 1;
@@ -77,7 +81,80 @@ export const getAdminDashboardData = async () => {
     if (item.call_status in byCallStatus) {
       byCallStatus[item.call_status as keyof typeof byCallStatus] += 1;
     }
+    enquiryByLeadId.set(item.lead_id, item);
+    if (item.call_sid) enquiryByCallSid.set(item.call_sid, item);
+    for (const candidate of normalizePhoneCandidates(item.phone)) {
+      if (!enquiryByPhone.has(candidate)) {
+        enquiryByPhone.set(candidate, item);
+      }
+    }
   }
+
+  const enrichedWebhooks = recentWebhooks.map((log) => {
+    const rawPayload = (log.payload ?? {}) as Record<string, unknown>;
+    const data =
+      rawPayload.data && typeof rawPayload.data === "object"
+        ? (rawPayload.data as Record<string, unknown>)
+        : rawPayload;
+
+    const callSid =
+      log.call_sid ??
+      (typeof data.callSid === "string" ? data.callSid : undefined);
+    const toPhone = typeof data.to === "string" ? data.to : undefined;
+    const matchedEnquiry =
+      (log.lead_id ? enquiryByLeadId.get(log.lead_id) : undefined) ??
+      (callSid ? enquiryByCallSid.get(callSid) : undefined) ??
+      (toPhone
+        ? normalizePhoneCandidates(toPhone)
+            .map((p) => enquiryByPhone.get(p))
+            .find(Boolean)
+        : undefined);
+
+    const postCall =
+      data.post_call && typeof data.post_call === "object"
+        ? (data.post_call as Record<string, unknown>)
+        : undefined;
+    const outcome =
+      typeof postCall?.call_outcome === "string"
+        ? postCall.call_outcome.trim()
+        : "";
+    const disposition =
+      typeof data.disposition_reason === "string"
+        ? data.disposition_reason.trim()
+        : typeof postCall?.disposition_reason === "string"
+          ? postCall.disposition_reason.trim()
+          : "";
+    const hangupReason =
+      typeof data.hangup_reason === "string" ? data.hangup_reason.trim() : "";
+    const duration =
+      typeof data.call_duration === "number"
+        ? `${Math.round(data.call_duration)}s`
+        : "";
+
+    let conclusion = "Webhook event received.";
+    if (log.event_type.includes("connect")) {
+      conclusion = "Call connected with the lead.";
+    } else if (outcome && disposition) {
+      conclusion = `${outcome}: ${disposition}`;
+    } else if (disposition) {
+      conclusion = disposition;
+    } else if (outcome) {
+      conclusion = outcome;
+    } else if (hangupReason) {
+      conclusion = `Call ended (${hangupReason})`;
+    }
+
+    if (duration && !log.event_type.includes("connect")) {
+      conclusion = `${conclusion} (${duration})`;
+    }
+
+    return {
+      ...log,
+      lead_id: log.lead_id ?? matchedEnquiry?.lead_id,
+      lead_name: matchedEnquiry?.name,
+      conclusion,
+    };
+  });
 
   return {
     summary: {
@@ -86,7 +163,7 @@ export const getAdminDashboardData = async () => {
       by_call_status: byCallStatus,
     },
     enquiries,
-    recent_webhooks: recentWebhooks,
+    recent_webhooks: enrichedWebhooks,
   };
 };
 

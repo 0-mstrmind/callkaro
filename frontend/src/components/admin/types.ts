@@ -39,6 +39,8 @@ export interface WebhookLogRecord {
   event_type: string;
   call_sid?: string;
   lead_id?: string;
+  lead_name?: string;
+  conclusion?: string;
   payload: Record<string, unknown>;
   received_at: string;
 }
