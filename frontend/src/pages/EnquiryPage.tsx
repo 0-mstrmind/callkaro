@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { ApiClientError, apiPost } from "@/lib/api";
+import { getPublicEnv } from "@/lib/env";
 import {
   AlertCircle,
   ArrowLeft,
@@ -104,10 +105,7 @@ function createInitialFormState(): EnquiryFormData {
   };
 }
 
-const rawSamplePhone =
-  (typeof process !== "undefined"
-    ? process.env.BUN_PUBLIC_SAMPLE_PHONE
-    : undefined) ?? "9876543210";
+const rawSamplePhone = getPublicEnv("BUN_PUBLIC_SAMPLE_PHONE", "9876543210");
 
 const SAMPLE_PHONE = rawSamplePhone.replace(/\D/g, "").slice(-10);
 

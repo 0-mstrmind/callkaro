@@ -3,6 +3,7 @@ import axios, {
   type AxiosResponse,
   type Method,
 } from "axios";
+import { getPublicEnv } from "@/lib/env";
 
 export class ApiClientError extends Error {
   status?: number;
@@ -21,10 +22,10 @@ export class ApiClientError extends Error {
   }
 }
 
-const API_BASE_URL =
-  (typeof process !== "undefined"
-    ? process.env.BUN_PUBLIC_API_BASE_URL
-    : undefined) || "http://localhost:4000/api/v1";
+const API_BASE_URL = getPublicEnv(
+  "BUN_PUBLIC_API_BASE_URL",
+  "http://localhost:4000/api/v1"
+);
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
