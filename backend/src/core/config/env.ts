@@ -20,6 +20,7 @@ const envSchema = z.object({
   CALLKARO_WEBHOOK_SECRET: z.string().optional(),
   CALLING_WINDOW_START_HOUR: z.coerce.number().int().min(0).max(23).default(9),
   CALLING_WINDOW_END_HOUR: z.coerce.number().int().min(0).max(23).default(20),
+  ADMIN_PASSWORD: z.string().min(1).default("callkaro@123"),
 });
 
 const parsed = envSchema.safeParse(process.env);
