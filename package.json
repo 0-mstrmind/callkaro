@@ -1,0 +1,27 @@
+{
+  "name": "callkaro",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "bun --filter '*' dev",
+    "dev:frontend": "bun --cwd frontend dev",
+    "dev:backend": "bun --cwd backend dev",
+    "build": "bun --filter '*' build",
+    "start:frontend": "bun --cwd frontend start",
+    "start:backend": "bun --cwd backend start",
+    "format": "bunx prettier --write .",
+    "format:check": "bunx prettier --check .",
+    "lint": "bun --cwd backend lint",
+    "typecheck": "bun --cwd backend typecheck",
+    "test": "bun --cwd backend test",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3"
+  }
+}

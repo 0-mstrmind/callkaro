@@ -1,0 +1,31 @@
+{
+  "name": "frontend",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun --hot src/index.ts",
+    "start": "NODE_ENV=production bun src/index.ts",
+    "build": "bun build src/index.html --outdir=dist --minify --plugin=bun-plugin-tailwind",
+    "format": "bunx prettier --write .",
+    "format:check": "bunx prettier --check ."
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.1.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.0.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "bun-plugin-tailwind": "^0.1.2",
+    "prettier": "^3.5.3",
+    "tailwindcss": "^4.0.0",
+    "tw-animate-css": "^1.2.4"
+  }
+}
