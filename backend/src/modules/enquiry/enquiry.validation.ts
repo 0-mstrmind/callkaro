@@ -21,14 +21,19 @@ export const createEnquirySchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(/^\+?[0-9\s\-()]+$/, "Phone number contains invalid characters.")
-    .refine(
-      (val) => {
-        const digits = val.replace(/\D/g, "");
-        return digits.length >= 10 && digits.length <= 15;
-      },
-      { message: "Phone number must contain between 10 and 15 digits." }
-    ),
+    .transform((val) => {
+      const digits = val.replace(/\D/g, "");
+      if (digits.length === 12 && digits.startsWith("91")) {
+        return `+${digits}`;
+      }
+      if (digits.length === 10) {
+        return `+91${digits}`;
+      }
+      return val;
+    })
+    .refine((val) => /^\+91\d{10}$/.test(val), {
+      message: "Phone number must be a valid 10-digit Indian number (+91).",
+    }),
   project_name: z
     .string()
     .trim()

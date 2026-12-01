@@ -1,5 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeft, CheckCircle2, User } from "lucide-react";
+import { z } from "zod";
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  PhoneCall,
+  Sparkles,
+  User,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,6 +21,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 
+const CALLING_WINDOW_VALUES = [
+  "09:00-18:00 IST",
+  "09:00-12:00 IST",
+  "12:00-15:00 IST",
+  "15:00-18:00 IST",
+  "18:00-21:00 IST",
+] as const;
+
 const CALLING_WINDOW_OPTIONS = [
   { value: "09:00-18:00 IST", label: "09:00-18:00 IST (Business Hours)" },
   { value: "09:00-12:00 IST", label: "09:00-12:00 IST (Morning)" },
@@ -21,22 +37,62 @@ const CALLING_WINDOW_OPTIONS = [
   { value: "18:00-21:00 IST", label: "18:00-21:00 IST (Late Evening)" },
 ] as const;
 
-const ALLOWED_CALLING_WINDOWS = new Set<string>(
-  CALLING_WINDOW_OPTIONS.map((option) => option.value)
-);
+const enquirySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Full name is required.")
+    .min(2, "Full name must be at least 2 characters.")
+    .max(100, "Full name must be 100 characters or fewer.")
+    .regex(
+      /^[a-zA-Z\s.'-]+$/,
+      "Full name can only contain letters, spaces, dots, hyphens, and apostrophes."
+    ),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Phone number is required.")
+    .regex(/^[0-9\s-]+$/, "Enter digits only (without country code).")
+    .refine((val) => val.replace(/\D/g, "").length === 10, {
+      message: "Phone number must be exactly 10 digits.",
+    }),
+  project_name: z
+    .string()
+    .trim()
+    .min(1, "Project name is required.")
+    .min(2, "Project name must be at least 2 characters.")
+    .max(120, "Project name must be 120 characters or fewer."),
+  city: z
+    .string()
+    .trim()
+    .min(1, "City is required.")
+    .min(2, "City must be at least 2 characters.")
+    .max(80, "City must be 80 characters or fewer.")
+    .regex(
+      /^[a-zA-Z\s.-]+$/,
+      "City can only contain letters, spaces, dots, and hyphens."
+    ),
+  budget: z
+    .string()
+    .trim()
+    .min(1, "Budget is required.")
+    .refine(
+      (val) => {
+        const parsed = Number(val);
+        return Number.isFinite(parsed) && Number.isInteger(parsed) && parsed > 0;
+      },
+      { message: "Budget must be a positive whole number." }
+    ),
+  calling_window: z.enum(CALLING_WINDOW_VALUES, {
+    message: "Please select a valid calling window.",
+  }),
+});
 
-const API_BASE_URL = "http://localhost:4000/api/v1";
-
-export interface EnquiryFormData {
-  name: string;
-  phone: string;
-  calling_window: string;
-  budget: string;
-  city: string;
-  project_name: string;
-}
+export type EnquiryFormData = z.infer<typeof enquirySchema>;
 
 export type EnquiryFormErrors = Partial<Record<keyof EnquiryFormData, string>>;
+
+const API_BASE_URL = "http://localhost:4000/api/v1";
 
 function createInitialFormState(): EnquiryFormData {
   return {
@@ -49,87 +105,36 @@ function createInitialFormState(): EnquiryFormData {
   };
 }
 
+const SAMPLE_ENQUIRY_DATA: EnquiryFormData = {
+  name: "Aarav Sharma",
+  phone: "9876543210",
+  project_name: "Apex Heights 3BHK",
+  city: "Bengaluru",
+  budget: "25000000",
+  calling_window: "09:00-18:00 IST",
+};
+
 function validateField<K extends keyof EnquiryFormData>(
   key: K,
   value: EnquiryFormData[K]
 ): string | undefined {
-  const trimmed = value.trim();
-
-  switch (key) {
-    case "name": {
-      if (!trimmed) return "Full name is required.";
-      if (trimmed.length < 2) {
-        return "Full name must be at least 2 characters.";
-      }
-      if (trimmed.length > 100) {
-        return "Full name must be 100 characters or fewer.";
-      }
-      if (!/^[a-zA-Z\s.'-]+$/.test(trimmed)) {
-        return "Full name can only contain letters, spaces, dots, hyphens, and apostrophes.";
-      }
-      return undefined;
-    }
-
-    case "phone": {
-      if (!trimmed) return "Phone number is required.";
-      if (!/^\+?[0-9\s\-()]+$/.test(trimmed)) {
-        return "Phone number contains invalid characters.";
-      }
-      const digitsOnly = trimmed.replace(/\D/g, "");
-      if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-        return "Phone number must contain between 10 and 15 digits.";
-      }
-      return undefined;
-    }
-
-    case "project_name": {
-      if (!trimmed) return "Project name is required.";
-      if (trimmed.length < 2) {
-        return "Project name must be at least 2 characters.";
-      }
-      if (trimmed.length > 120) {
-        return "Project name must be 120 characters or fewer.";
-      }
-      return undefined;
-    }
-
-    case "city": {
-      if (!trimmed) return "City is required.";
-      if (trimmed.length < 2) return "City must be at least 2 characters.";
-      if (trimmed.length > 80) return "City must be 80 characters or fewer.";
-      if (!/^[a-zA-Z\s.-]+$/.test(trimmed)) {
-        return "City can only contain letters, spaces, dots, and hyphens.";
-      }
-      return undefined;
-    }
-
-    case "budget": {
-      if (!trimmed) return "Budget is required.";
-      const parsed = Number(trimmed);
-      if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed <= 0) {
-        return "Budget must be a positive whole number.";
-      }
-      return undefined;
-    }
-
-    case "calling_window": {
-      if (!trimmed) return "Calling window is required.";
-      if (!ALLOWED_CALLING_WINDOWS.has(trimmed)) {
-        return "Please select a valid calling window.";
-      }
-      return undefined;
-    }
-  }
+  const result = enquirySchema.shape[key].safeParse(value);
+  return result.success ? undefined : result.error.issues[0]?.message;
 }
 
 function validateEnquiryForm(data: EnquiryFormData): EnquiryFormErrors {
+  const result = enquirySchema.safeParse(data);
+  if (result.success) {
+    return {};
+  }
+
   const errors: EnquiryFormErrors = {};
-  (Object.keys(data) as (keyof EnquiryFormData)[]).forEach((key) => {
-    const message = validateField(key, data[key]);
-    if (message) {
-      errors[key] = message;
+  for (const issue of result.error.issues) {
+    const field = issue.path[0] as keyof EnquiryFormData | undefined;
+    if (field && !errors[field]) {
+      errors[field] = issue.message;
     }
-  });
+  }
   return errors;
 }
 
@@ -215,7 +220,7 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
         },
         body: JSON.stringify({
           name: formData.name.trim(),
-          phone: formData.phone.trim(),
+          phone: `+91${formData.phone.replace(/\D/g, "")}`,
           project_name: formData.project_name.trim(),
           city: formData.city.trim(),
           budget: Number(formData.budget.trim()),
@@ -253,6 +258,14 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
 
   const handleReset = () => {
     setFormData(createInitialFormState());
+    setErrors({});
+    setTouched({});
+    setSubmitError(null);
+    setSuccessMessage(null);
+  };
+
+  const handleLoadSample = () => {
+    setFormData(SAMPLE_ENQUIRY_DATA);
     setErrors({});
     setTouched({});
     setSubmitError(null);
@@ -309,6 +322,14 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
                 </div>
               )}
 
+              <div className="flex items-start gap-2.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-300">
+                <PhoneCall className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  Note: Please add a real phone number — our agent will call you
+                  to confirm the details.
+                </span>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="name">Full Name</Label>
@@ -332,18 +353,31 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
 
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
-                  <Input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    placeholder="e.g., +91 98765 43210"
-                    value={formData.phone}
-                    onChange={(e) => updateField("phone", e.target.value)}
-                    onBlur={() => handleBlur("phone")}
-                    aria-invalid={Boolean(errors.phone)}
-                    aria-describedby={errors.phone ? "phone-error" : undefined}
-                    required
-                  />
+                  <div className="flex items-center">
+                    <span
+                      aria-label="Country code +91"
+                      className="inline-flex h-9 shrink-0 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm font-medium text-muted-foreground select-none"
+                    >
+                      +91
+                    </span>
+                    <Input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={12}
+                      placeholder="9876543210"
+                      className="rounded-l-none"
+                      value={formData.phone}
+                      onChange={(e) => updateField("phone", e.target.value)}
+                      onBlur={() => handleBlur("phone")}
+                      aria-invalid={Boolean(errors.phone)}
+                      aria-describedby={
+                        errors.phone ? "phone-error" : undefined
+                      }
+                      required
+                    />
+                  </div>
                   {errors.phone && (
                     <p id="phone-error" className="text-xs text-destructive">
                       {errors.phone}
@@ -430,7 +464,10 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
                     name="calling_window"
                     value={formData.calling_window}
                     onChange={(e) =>
-                      updateField("calling_window", e.target.value)
+                      updateField(
+                        "calling_window",
+                        e.target.value as EnquiryFormData["calling_window"]
+                      )
                     }
                     onBlur={() => handleBlur("calling_window")}
                     aria-invalid={Boolean(errors.calling_window)}
@@ -459,18 +496,29 @@ export function EnquiryPage({ onNavigate }: EnquiryPageProps) {
               </div>
             </CardContent>
 
-            <CardFooter className="mt-6 flex items-center justify-end gap-3 border-t pt-6">
+            <CardFooter className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
               <Button
                 type="button"
-                variant="outline"
-                onClick={handleReset}
+                variant="secondary"
+                onClick={handleLoadSample}
                 disabled={isSubmitting}
               >
-                Reset
+                <Sparkles className="size-4" />
+                Load Sample Data
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Submitting..." : "Submit Enquiry"}
-              </Button>
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleReset}
+                  disabled={isSubmitting}
+                >
+                  Reset
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Submitting..." : "Submit Enquiry"}
+                </Button>
+              </div>
             </CardFooter>
           </form>
         </Card>
