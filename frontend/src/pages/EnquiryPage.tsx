@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { ApiClientError, apiPost } from "@/lib/api";
-import { getPublicEnv } from "@/lib/env";
+import { SAMPLE_PHONE } from "@/lib/env";
 import {
   AlertCircle,
   ArrowLeft,
@@ -104,10 +104,6 @@ function createInitialFormState(): EnquiryFormData {
     project_name: "",
   };
 }
-
-const rawSamplePhone = getPublicEnv("BUN_PUBLIC_SAMPLE_PHONE", "9876543210");
-
-const SAMPLE_PHONE = rawSamplePhone.replace(/\D/g, "").slice(-10);
 
 const SAMPLE_ENQUIRY_DATA: EnquiryFormData = {
   name: "Aarav Sharma",

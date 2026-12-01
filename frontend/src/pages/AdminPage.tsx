@@ -53,7 +53,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
         !Array.isArray(data.enquiries)
       ) {
         throw new Error(
-          "Unexpected response from backend API. Verify BUN_PUBLIC_API_BASE_URL."
+          "Unexpected response from backend API. Verify API_BASE_URL."
         );
       }
       const normalizedData: AdminDashboardResponse = {

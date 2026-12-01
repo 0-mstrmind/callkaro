@@ -3,7 +3,7 @@ import axios, {
   type AxiosResponse,
   type Method,
 } from "axios";
-import { getPublicEnv } from "@/lib/env";
+import { API_BASE_URL } from "@/lib/env";
 
 export class ApiClientError extends Error {
   status?: number;
@@ -21,11 +21,6 @@ export class ApiClientError extends Error {
     this.data = options?.data;
   }
 }
-
-const API_BASE_URL = getPublicEnv(
-  "BUN_PUBLIC_API_BASE_URL",
-  "http://localhost:4000/api/v1"
-);
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
