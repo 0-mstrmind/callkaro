@@ -21,6 +21,15 @@ const envSchema = z.object({
   CALLING_WINDOW_START_HOUR: z.coerce.number().int().min(0).max(23).default(9),
   CALLING_WINDOW_END_HOUR: z.coerce.number().int().min(0).max(23).default(20),
   ADMIN_PASSWORD: z.string().min(1).default("callkaro@123"),
+  CORS_ALLOWED_ORIGINS: z
+    .string()
+    .default("http://localhost:3000,http://127.0.0.1:3000")
+    .transform((val) =>
+      val
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+    ),
 });
 
 const parsed = envSchema.safeParse(process.env);
